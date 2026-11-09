@@ -52,7 +52,7 @@ IO8 / IO9 ◄── J8 (O / I / II switch)
 | 4 | Control (PWM) | 25 kHz, open drain via Q1 |
 
 - Right-angle 2.54 mm pin headers, same idea as v1: the plug goes in from the bottom edge, so the board stays thin
-- **Not keyed.** Pin 1 (GND) is the square pad, at the **right** end of each header. The fan plug's latch ramp lines up with the GND/12 V/Sense side
+- **Not keyed.** Pin 1 (GND) is the square pad, at the **right** end of each header. Match the black (GND) wire to pin 1
 - Molex makes no right-angle version of the keyed 47053-1000 header (per an EEVblog forum thread), so a keyed right-angle option was not used
 - A 3-pin fan plug also fits on pins 1 to 3 (no PWM speed control)
 
