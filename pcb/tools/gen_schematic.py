@@ -81,8 +81,8 @@ part('R13', 'Device', 'R', '10k', R0402, 'C25744', '0402WGF1002TCE', 320, 125)
 part('R14', 'Device', 'R', '10k', R0402, 'C25744', '0402WGF1002TCE', 320, 150)
 # DS18B20 feed / return, switch
 XH3 = 'Connector_JST:JST_XH_S3B-XH-A_1x03_P2.50mm_Horizontal'  # side entry
-part('J6', 'Connector_Generic', 'Conn_01x03', 'TEMP FEED', XH3, 'C157928', 'S3B-XH-A(LF)(SN)', 360, 185)
-part('J7', 'Connector_Generic', 'Conn_01x03', 'TEMP RETURN', XH3, 'C157928', 'S3B-XH-A(LF)(SN)', 360, 205)
+part('J6', 'Connector_Generic', 'Conn_01x03', 'TEMP1', XH3, 'C157928', 'S3B-XH-A(LF)(SN)', 360, 185)
+part('J7', 'Connector_Generic', 'Conn_01x03', 'TEMP2', XH3, 'C157928', 'S3B-XH-A(LF)(SN)', 360, 205)
 part('R15', 'Device', 'R', '4.7k', R0402, 'C25900', '0402WGF4701TCE', 320, 185)
 part('J8', 'Connector_Generic', 'Conn_01x03', 'SWITCH O/I/II', XH3, 'C157928', 'S3B-XH-A(LF)(SN)', 360, 230)
 # Power flags for ERC

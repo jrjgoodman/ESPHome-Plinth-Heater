@@ -27,7 +27,7 @@ for ref, name in (('J3', 'FAN1'), ('J4', 'FAN2'), ('J5', 'FAN3')):
     for i, lab in enumerate(('G', '+', 'T', 'P')):        # GND, +12V, Tach, PWM
         add(lab, x0 - 2.54 * i, y0 - 2.15, fixed=True)
 # JST XH: pins at +2.5 mm steps
-for ref, name, pins in (('J6', 'FEED', ('G', 'D', '+')), ('J7', 'RETURN', ('G', 'D', '+')),
+for ref, name, pins in (('J6', 'TEMP1', ('G', 'D', '+')), ('J7', 'TEMP2', ('G', 'D', '+')),
                         ('J8', 'SWITCH', ('G', 'I', 'II'))):
     p = b.FindFootprintByReference(ref).GetPosition()
     x0, y0 = tomm(p.x), tomm(p.y)

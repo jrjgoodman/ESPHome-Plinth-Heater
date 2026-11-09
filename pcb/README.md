@@ -34,7 +34,7 @@ Use the Python that comes with KiCad 7 (it has the `pcbnew` module). `gen_pcb.py
 - [x] Parts chosen with LCSC numbers
 - [x] Placement
 - [x] Routing (Freerouting 2.5.0: 0 unrouted, 0 violations)
-- [x] Silkscreen labels: FAN1-3 with P/T/+/G pin legend, FEED/RETURN/SWITCH with pin legend, +12V/GND, BOOT/RESET, board name on the back (`tools/silk_plan.py`, `tools/apply_k10.py`)
+- [x] Silkscreen labels: FAN1-3 with P/T/+/G pin legend, TEMP1/TEMP2/SWITCH with pin legend, +12V/GND, BOOT/RESET, board name on the back (`tools/silk_plan.py`, `tools/apply_k10.py`)
 - [ ] Final DRC in KiCad 10
 - [ ] Gerbers
 

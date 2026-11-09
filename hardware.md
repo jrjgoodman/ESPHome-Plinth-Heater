@@ -26,7 +26,7 @@ USB-C VBUS (J2) ── D3 ───────┴── VBUCK ── U1 TPS6293
 
 IO2 ── Q1 (open drain) ── FAN_PWM ── J3 / J4 / J5 pin 4
 IO5 / IO6 / IO7 ◄── 10k pull-up ── TACH1/2/3 ── J3 / J4 / J5 pin 3
-IO1 ◄── 4.7k pull-up ── 1-Wire ── J6 (feed) + J7 (return)
+IO1 ◄── 4.7k pull-up ── 1-Wire ── J6 (TEMP1) + J7 (TEMP2)
 IO8 / IO9 ◄── J8 (O / I / II switch)
 ```
 
@@ -56,7 +56,7 @@ IO8 / IO9 ◄── J8 (O / I / II switch)
 - Molex makes no right-angle version of the keyed 47053-1000 header (per an EEVblog forum thread), so a keyed right-angle option was not used
 - A 3-pin fan plug also fits on pins 1 to 3 (no PWM speed control)
 
-### J6 (feed), J7 (return): DS18B20 (JST XH 3-pin, side entry)
+### J6 (TEMP1), J7 (TEMP2): DS18B20 (JST XH 3-pin, side entry)
 
 | Pin | Signal |
 |-----|--------|
@@ -64,7 +64,8 @@ IO8 / IO9 ◄── J8 (O / I / II switch)
 | 2 | DQ (1-Wire data) |
 | 3 | +3.3 V |
 
-- Both probes share one 1-Wire bus. One 4.7k pull-up (R15) is on the board, so **do not** use probe modules that have their own resistor
+- Both probes share one 1-Wire bus, so it makes no difference which probe goes in TEMP1 or TEMP2. ESPHome tells feed and return apart by each probe's address (`feed_addr`, `return_addr`)
+- One 4.7k pull-up (R15) is on the board, so **do not** use probe modules that have their own resistor
 - DS18B20 supply range is 3.0 to 5.5 V, so 3.3 V is fine
 - You need XH crimp plugs on the probe wires (or swap J6/J7 for a different 3-pin connector in KiCad)
 
