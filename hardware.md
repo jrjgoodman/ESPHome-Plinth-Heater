@@ -1,6 +1,6 @@
 # 🔧 Hardware (v2 custom PCB)
 
-The v2 controller is a custom 2-layer PCB, 100 x 30 mm, built around an **ESP32-S3-MINI-1-N8**. Design files are in [`pcb/`](pcb/). The v1 perfboard build (Wemos D1 Mini) is kept in [`legacy/`](legacy/).
+The v2 controller is a custom 2-layer PCB, 100 x 35 mm, built around an **ESP32-S3-MINI-1-N8**. Design files are in [`pcb/`](pcb/). The v1 perfboard build (Wemos D1 Mini) is kept in [`legacy/`](legacy/).
 
 ## What changed from v1
 
@@ -9,7 +9,7 @@ The v2 controller is a custom 2-layer PCB, 100 x 30 mm, built around an **ESP32-
 | MCU | Wemos D1 Mini, ESP8266 | ESP32-S3-MINI-1-N8, reflowed by JLCPCB |
 | PWM | Software PWM, 20 kHz | Hardware LEDC PWM, 25 kHz (Intel spec) |
 | Temperature | 1 x DS18B20 | 2 x DS18B20 on one bus: **feed** and **return** |
-| Fan connectors | Straight pin headers, not keyed | 3 x keyed 4-pin fan headers (Molex 47053-1000) |
+| Fan connectors | Right-angle pin headers | 3 x right-angle 4-pin headers, plugs go in from the board edge |
 | Tach | 1 fan only | All 3 fans, hardware pulse counter |
 | Fan power switch | Low side IRLZ44N (switches fan GND) | High side P-MOSFET (switches +12 V, fan GND stays solid) |
 | Power | 12 V for fans + separate USB for the D1 Mini | One 12 V input. On-board 3.3 V buck |
@@ -51,9 +51,12 @@ IO8 / IO9 ◄── J8 (O / I / II switch)
 | 3 | Sense (tach) | Open collector, 2 pulses per rev. 10k pull-up to 3.3 V |
 | 4 | Control (PWM) | 25 kHz, open drain via Q1 |
 
-The header is keyed, so a standard 4-pin fan plug only fits one way. A 3-pin fan plug also fits (no PWM speed control).
+- Right-angle 2.54 mm pin headers, same idea as v1: the plug goes in from the bottom edge, so the board stays thin
+- **Not keyed.** Pin 1 (GND) is the square pad, at the **right** end of each header. The fan plug's latch ramp lines up with the GND/12 V/Sense side
+- Molex makes no right-angle version of the keyed 47053-1000 header (per an EEVblog forum thread), so a keyed right-angle option was not used
+- A 3-pin fan plug also fits on pins 1 to 3 (no PWM speed control)
 
-### J6 (feed), J7 (return): DS18B20 (JST XH 3-pin)
+### J6 (feed), J7 (return): DS18B20 (JST XH 3-pin, side entry)
 
 | Pin | Signal |
 |-----|--------|
@@ -65,7 +68,7 @@ The header is keyed, so a standard 4-pin fan plug only fits one way. A 3-pin fan
 - DS18B20 supply range is 3.0 to 5.5 V, so 3.3 V is fine
 - You need XH crimp plugs on the probe wires (or swap J6/J7 for a different 3-pin connector in KiCad)
 
-### J8: 3-position switch (JST XH 3-pin)
+### J8: 3-position switch (JST XH 3-pin, side entry)
 
 | Pin | Signal |
 |-----|--------|
@@ -98,8 +101,8 @@ Full list with designators: [`pcb/jlcpcb/BOM-JLCPCB.csv`](pcb/jlcpcb/BOM-JLCPCB.
 | D1, D2, D3 | SS34 Schottky 40 V 3 A | C8678 |
 | J1 | KF301-5.0-2P screw terminal | C474881 |
 | J2 | HRO TYPE-C-31-M-12 | C165948 |
-| J3, J4, J5 | Molex 47053-1000 fan header | C240840 |
-| J6, J7, J8 | JST B3B-XH-A | C144394 |
+| J3, J4, J5 | XFCN PZ254R-11-04P, 1x4 right-angle 2.54 mm header | C492412 |
+| J6, J7, J8 | JST S3B-XH-A (side entry) | C157928 |
 | SW1, SW2 | XKB TS-1187A tactile | C318884 |
 
 ## Design notes
@@ -109,6 +112,7 @@ Full list with designators: [`pcb/jlcpcb/BOM-JLCPCB.csv`](pcb/jlcpcb/BOM-JLCPCB.
 - **Q1 PWM**: the Intel spec says pin 4 is pulled up inside the fan to 3.3 V or 5 V (max 5.25 V open circuit). An open drain driver means the ESP32 pin never sees the fan's pull-up voltage. Q1 inverts the signal, so the YAML sets `inverted: true`
 - **Boot state**: all MOSFET gates have pull resistors, so fans stay off while the ESP32 boots
 - **Antenna**: module antenna sits at the right-hand short edge. The footprint has a copper keepout for the antenna area
+- **All plugs enter from the bottom edge** (fans, sensors, switch). 12 V terminal and USB-C are on the top edge
 - **No mounting holes**, to keep it small. Mount it in a 3D printed holder or with double sided foam tape
 
 ## ⚠️ Check before you order

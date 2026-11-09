@@ -9,7 +9,7 @@ Works standalone. Home Assistant adds remote control and monitoring.
 ## ✨ Features
 
 - 🌡️ **Feed and return sensors**: two DS18B20s. Pick which one drives the fans. Delta T reported
-- 💨 **3 keyed 4-pin fan headers** to the Intel 4-wire PWM spec (25 kHz)
+- 💨 **3 right-angle 4-pin fan headers**, PWM to the Intel 4-wire spec (25 kHz). All plugs go in from one edge
 - 📊 **RPM for every fan** plus a **Fan Fault** alarm if any fan stalls
 - 🔌 **One 12 V input**, on-board 3.3 V regulator, high side fan power switch
 - 🔁 **USB-C** for flashing and logs

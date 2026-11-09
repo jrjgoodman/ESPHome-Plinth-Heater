@@ -70,19 +70,21 @@ part('Q1', 'Transistor_FET', 'AO3400A', 'AO3400A', SOT23, 'C20917', 'AO3400A', 2
 part('R10', 'Device', 'R', '100', R0402, 'C25076', '0402WGF1000TCE', 270, 115)
 part('R11', 'Device', 'R', '100k', R0402, 'C25741', '0402WGF1003TCE', 280, 130)
 # Fan headers (Intel 4-wire: 1 GND, 2 +12V, 3 Sense, 4 Control)
-FAN_FP = 'Connector:FanPinHeader_1x04_P2.54mm_Vertical'
-part('J3', 'Connector_Generic', 'Conn_01x04', 'FAN1', FAN_FP, 'C240840', 'Molex 47053-1000', 360, 100)
-part('J4', 'Connector_Generic', 'Conn_01x04', 'FAN2', FAN_FP, 'C240840', 'Molex 47053-1000', 360, 125)
-part('J5', 'Connector_Generic', 'Conn_01x04', 'FAN3', FAN_FP, 'C240840', 'Molex 47053-1000', 360, 150)
+# Right-angle pin headers so fan plugs go in from the board edge (no right-angle
+# keyed fan header exists from Molex). Pin 1 is marked on the silkscreen.
+FAN_FP = 'Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Horizontal'
+part('J3', 'Connector_Generic', 'Conn_01x04', 'FAN1', FAN_FP, 'C492412', 'PZ254R-11-04P', 360, 100)
+part('J4', 'Connector_Generic', 'Conn_01x04', 'FAN2', FAN_FP, 'C492412', 'PZ254R-11-04P', 360, 125)
+part('J5', 'Connector_Generic', 'Conn_01x04', 'FAN3', FAN_FP, 'C492412', 'PZ254R-11-04P', 360, 150)
 part('R12', 'Device', 'R', '10k', R0402, 'C25744', '0402WGF1002TCE', 320, 100)
 part('R13', 'Device', 'R', '10k', R0402, 'C25744', '0402WGF1002TCE', 320, 125)
 part('R14', 'Device', 'R', '10k', R0402, 'C25744', '0402WGF1002TCE', 320, 150)
 # DS18B20 feed / return, switch
-XH3 = 'Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical'
-part('J6', 'Connector_Generic', 'Conn_01x03', 'TEMP FEED', XH3, 'C144394', 'B3B-XH-A(LF)(SN)', 360, 185)
-part('J7', 'Connector_Generic', 'Conn_01x03', 'TEMP RETURN', XH3, 'C144394', 'B3B-XH-A(LF)(SN)', 360, 205)
+XH3 = 'Connector_JST:JST_XH_S3B-XH-A_1x03_P2.50mm_Horizontal'  # side entry
+part('J6', 'Connector_Generic', 'Conn_01x03', 'TEMP FEED', XH3, 'C157928', 'S3B-XH-A(LF)(SN)', 360, 185)
+part('J7', 'Connector_Generic', 'Conn_01x03', 'TEMP RETURN', XH3, 'C157928', 'S3B-XH-A(LF)(SN)', 360, 205)
 part('R15', 'Device', 'R', '4.7k', R0402, 'C25900', '0402WGF4701TCE', 320, 185)
-part('J8', 'Connector_Generic', 'Conn_01x03', 'SWITCH O/I/II', XH3, 'C144394', 'B3B-XH-A(LF)(SN)', 360, 230)
+part('J8', 'Connector_Generic', 'Conn_01x03', 'SWITCH O/I/II', XH3, 'C157928', 'S3B-XH-A(LF)(SN)', 360, 230)
 # Power flags for ERC
 for i, (x, y) in enumerate([(20, 20), (35, 20), (50, 20), (65, 20), (80, 20), (95, 20), (110, 20)]):
     part(f'#FLG0{i+1}', 'power', 'PWR_FLAG', 'PWR_FLAG', '', '', '', x, y)

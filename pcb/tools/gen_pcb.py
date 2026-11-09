@@ -16,14 +16,14 @@ P = g['P']
 FP = '/usr/share/kicad/footprints/'
 mm = pcbnew.FromMM
 
-W, H = 100.0, 30.0         # long strip to suit a plinth
+W, H = 100.0, 35.0         # long strip to suit a plinth
 # ref: (x, y, rotation_deg). All parts on the top side.
 PLACE = {
     # MCU at the right end, antenna pointing off the right edge
     'U3': (89.5, 15.0, 270),
     'C8': (77.0, 18.0, 90), 'C9': (82.0, 4.0, 0), 'C10': (85.0, 4.0, 0),
     'R5': (88.0, 4.0, 0), 'C11': (91.0, 4.0, 0),
-    'SW2': (82.0, 26.5, 0), 'SW1': (90.5, 26.5, 0),
+    'SW2': (82.0, 28.5, 0), 'SW1': (90.5, 28.5, 0),
     'D4': (20.0, 15.0, 0), 'R6': (20.0, 18.0, 0),
     # 12 V in + OR-ing diodes, top left
     'J1': (3.5, 6.0, 0),
@@ -43,11 +43,13 @@ PLACE = {
     'J2': (68.0, 4.5, 180),
     'U2': (68.0, 13.0, 0), 'R3': (63.0, 13.0, 0), 'R4': (73.0, 13.0, 0),
     # Fan headers + sensor/switch connectors along the bottom edge
-    'J3': (3.0, 26.0, 0), 'J4': (16.0, 26.0, 0), 'J5': (29.0, 26.0, 0),
-    'R12': (7.0, 20.0, 0), 'R13': (20.0, 21.0, 0), 'R14': (33.0, 20.5, 0),
-    'J6': (42.0, 26.0, 0), 'J7': (54.0, 26.0, 0), 'J8': (68.0, 26.0, 0),
+    'J3': (10.0, 26.0, 270), 'J4': (24.0, 26.0, 270), 'J5': (38.0, 26.0, 270),
+    'R12': (9.0, 20.0, 0), 'R13': (23.0, 21.0, 0), 'R14': (33.0, 20.5, 0),
+    'J6': (48.0, 26.0, 0), 'J7': (59.0, 26.0, 0), 'J8': (70.0, 26.0, 0),
     'R15': (44.5, 21.5, 0),
 }
+
+EDGE_BOTTOM = {'J3', 'J4', 'J5', 'J6', 'J7', 'J8'}
 
 # nets from KiCad netlist
 root = parse(open(netfile).read())[0]
@@ -92,6 +94,9 @@ for ref, p in P.items():
     x, y, rot = PLACE[ref]
     f.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
     f.SetOrientationDegrees(rot)
+    if ref in EDGE_BOTTOM:  # push right-angle connectors so the mouth sits on the bottom edge
+        bb = f.GetBoundingBox(False, False)
+        f.Move(pcbnew.VECTOR2I(0, mm(H) - bb.GetBottom()))
     for pad in f.Pads():
         k = (ref, pad.GetNumber())
         if k in padnet:
