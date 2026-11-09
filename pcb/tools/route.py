@@ -24,17 +24,20 @@ for z in list(board.Zones()):
 if jar != '--import-ses':
     assert pcbnew.ExportSpecctraDSN(board, dsn), 'DSN export failed'
 
-# Add a wider class for power nets (Specctra units in this file are um)
+# Add a wider class for power nets. Values in a KiCad Specctra file are in the
+# file's (unit ...), which KiCad writes as um. Width only: clearance stays the
+# board default so pad-to-pad rules are unchanged.
 text = open(dsn).read()
-unit = re.search(r'\(resolution (\w+) (\d+)\)', text)
-scale = {'um': 1, 'mil': 1 / 25.4, 'mm': 0.001}[unit.group(1)] * int(unit.group(2))
+unit = re.search(r'\(unit (\w+)\)', text).group(1)
+per_mm = {'um': 1000, 'mm': 1, 'mil': 1000 / 25.4}[unit]
+POWER_WIDTH_MM = 0.3   # fits the 0.3 mm TPS62933 pads and 0.4 mm ESP32 module pads
 def q(n):
     return f'"{n}"' if re.search(r'[\s()"]', n) else n
 # remove power nets from the default class
 for n in POWER:
     text = re.sub(r'(\(class kicad_default[^)]*?)\s' + re.escape(q(n)) + r'(?=[\s)])', r'\1', text, count=1)
 power_cls = '(class Power ' + ' '.join(q(n) for n in POWER) + \
-    f' (circuit (use_via Via[0-1]_600:300_um)) (rule (width {int(600 * scale)}) (clearance {int(250 * scale)})))'
+    f' (circuit (use_via Via[0-1]_600:300_um)) (rule (width {POWER_WIDTH_MM * per_mm:g})))'
 text = text.replace('(class kicad_default', power_cls + '\n    (class kicad_default', 1)
 open(dsn, 'w').write(text)
 

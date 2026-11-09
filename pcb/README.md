@@ -38,7 +38,7 @@ Use the Python that comes with KiCad 7 (it has the `pcbnew` module). `gen_pcb.py
 
 ### Routing
 
-`plinth-heater.dsn` is ready for the Freerouting autorouter. It already has a 0.6 mm "Power" class for +12V_IN, +12V, VBUCK, VBUS, SW, +3V3, FAN_12V and GND. Everything else is 0.25 mm.
+`plinth-heater.dsn` is ready for the Freerouting autorouter. It has a 0.3 mm "Power" class for +12V_IN, +12V, VBUCK, VBUS, SW, +3V3, FAN_12V and GND (0.3 mm fits the regulator and ESP32 pads). Everything else uses the board default, 0.2 mm.
 
 1. Install Java, and download `freerouting-1.9.0.jar` from the [Freerouting releases page](https://github.com/freerouting/freerouting/releases)
 2. Route:

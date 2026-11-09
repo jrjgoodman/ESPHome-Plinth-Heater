@@ -1030,7 +1030,7 @@
     (net FAN_PWM
       (pins J3-4 J4-4 J5-4 Q1-3)
     )
-    (class Power +12V_IN +12V VBUCK VBUS SW +3V3 FAN_12V GND (circuit (use_via Via[0-1]_600:300_um)) (rule (width 6000) (clearance 2500)))
+    (class Power +12V_IN +12V VBUCK VBUS SW +3V3 FAN_12V GND (circuit (use_via Via[0-1]_600:300_um)) (rule (width 300)))
     (class kicad_default "" BOOT BST CC1 CC2 EN FANEN_GPIO
       FAN_PWM FB LED LED_A ONEWIRE PFET_G PWM_GPIO Q1_G Q2_G
       SW_AUTO SW_BOOST TACH1 TACH2 TACH3 USB_DN USB_DP "unconnected-(J2-SBU1-PadA8)"
