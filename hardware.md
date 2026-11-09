@@ -1,6 +1,6 @@
 # 🔧 Hardware (v2 custom PCB)
 
-The v2 controller is a custom 2-layer PCB, 80 x 56 mm, built around an **ESP32-S3-MINI-1-N8**. Design files are in [`pcb/`](pcb/). The v1 perfboard build (Wemos D1 Mini) is kept in [`legacy/`](legacy/).
+The v2 controller is a custom 2-layer PCB, 56 x 46 mm, built around an **ESP32-S3-MINI-1-N8**. Design files are in [`pcb/`](pcb/). The v1 perfboard build (Wemos D1 Mini) is kept in [`legacy/`](legacy/).
 
 ## What changed from v1
 
@@ -109,6 +109,7 @@ Full list with designators: [`pcb/jlcpcb/BOM-JLCPCB.csv`](pcb/jlcpcb/BOM-JLCPCB.
 - **Q1 PWM**: the Intel spec says pin 4 is pulled up inside the fan to 3.3 V or 5 V (max 5.25 V open circuit). An open drain driver means the ESP32 pin never sees the fan's pull-up voltage. Q1 inverts the signal, so the YAML sets `inverted: true`
 - **Boot state**: all MOSFET gates have pull resistors, so fans stay off while the ESP32 boots
 - **Antenna**: module antenna sits at the top board edge. The footprint has a copper keepout for the antenna area
+- **No mounting holes**, to keep it small. Mount it in a 3D printed holder or with double sided foam tape
 
 ## ⚠️ Check before you order
 

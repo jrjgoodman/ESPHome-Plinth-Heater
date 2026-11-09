@@ -5,7 +5,7 @@
 | `plinth-heater.kicad_pro` | KiCad project |
 | `plinth-heater.kicad_sch` | Schematic (generated) |
 | `plinth-heater-schematic.pdf` | Schematic PDF |
-| `plinth-heater.kicad_pcb` | Board: 80 x 56 mm, 2 layers, parts placed, **not routed** |
+| `plinth-heater.kicad_pcb` | Board: 56 x 46 mm, 2 layers, parts placed, **not routed** |
 | `plinth.net` | Netlist exported from the schematic |
 | `jlcpcb/BOM-JLCPCB.csv` | BOM with LCSC part numbers |
 | `jlcpcb/CPL-JLCPCB.csv` | Pick and place positions |
@@ -21,6 +21,7 @@ python3 tools/gen_schematic.py
 kicad-cli sch export netlist -o plinth.net plinth-heater.kicad_sch
 python3 tools/verify_netlist.py plinth.net     # schematic must match the table: 30 nets, 0 mismatches
 python3 tools/gen_pcb.py plinth.net plinth-heater.kicad_pcb
+python3 tools/check_place.py plinth-heater.kicad_pcb  # overlaps, edge, antenna keepout: must print "problems: 0"
 python3 tools/jlc_files.py plinth-heater.kicad_pcb jlcpcb
 ```
 

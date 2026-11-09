@@ -2,7 +2,7 @@
 """Build plinth-heater.kicad_pcb from the exported netlist, with placement.
 
 Usage (KiCad 7 python):  python3 tools/gen_pcb.py plinth.net out.kicad_pcb
-Routing is done afterwards with Freerouting (see tools/route.sh).
+Routing is done afterwards (see README.md and tools/route.py).
 """
 import sys, os, runpy, io, contextlib
 import pcbnew
@@ -16,37 +16,36 @@ P = g['P']
 FP = '/usr/share/kicad/footprints/'
 mm = pcbnew.FromMM
 
-W, H = 80.0, 56.0          # board size
-# ref: (x, y, rotation_deg, side)   side 'F' only (single sided assembly)
+W, H = 56.0, 46.0          # board size (compact layout)
+# ref: (x, y, rotation_deg). All parts on the top side.
 PLACE = {
-    # MCU, antenna at top edge (module 15.4 x 20.5, footprint origin 10.25 below module top edge... see notes)
-    'U3': (40.0, 10.5, 0),
-    'C8': (29.5, 13.0, 90), 'C9': (29.5, 17.0, 90), 'C10': (49.0, 13.0, 90),
-    'R5': (49.5, 19.5, 90), 'C11': (49.5, 22.5, 90),
-    'SW1': (58.0, 24.0, 0), 'SW2': (22.0, 24.0, 0),
-    'R6': (52.5, 25.5, 0), 'D4': (52.5, 28.0, 0),
-    # Power input + buck (left)
-    'J1': (6.5, 46.0, 90),
-    'D1': (14.0, 36.0, 90), 'C1': (17.5, 36.0, 90),
-    'D2': (8.0, 28.0, 90), 'D3': (13.0, 28.0, 90),
-    'C2': (6.0, 20.5, 0), 'C3': (6.0, 17.5, 0), 'C4': (9.5, 23.0, 90),
-    'U1': (12.0, 17.5, 0), 'C5': (12.0, 13.5, 0),
-    'L1': (13.0, 9.5, 0),
-    'R1': (17.0, 14.5, 90), 'R2': (17.0, 18.0, 90),
-    'C6': (7.5, 8.5, 0), 'C7': (7.5, 11.5, 0),
-    # USB (bottom middle)
-    'J2': (32.0, 51.8, 0),
-    'U2': (32.0, 41.5, 0), 'R3': (26.5, 44.0, 90), 'R4': (37.5, 44.0, 90),
-    # Fan switch + PWM (right middle)
-    'Q3': (62.0, 34.0, 0), 'R9': (62.0, 30.0, 0), 'C12': (66.0, 30.0, 90),
-    'Q2': (57.0, 34.0, 0), 'R7': (53.5, 35.5, 90), 'R8': (53.5, 32.0, 90),
-    'Q1': (57.0, 41.0, 0), 'R10': (53.5, 42.5, 90), 'R11': (53.5, 39.0, 90),
-    # Fan headers on the right edge
-    'J3': (75.5, 11.0, 270), 'J4': (75.5, 24.5, 270), 'J5': (75.5, 38.0, 270),
-    'R12': (68.0, 14.0, 90), 'R13': (68.0, 24.0, 90), 'R14': (68.0, 40.0, 90),
-    # Sensor + switch connectors on the bottom edge
-    'J6': (47.0, 51.5, 0), 'J7': (58.5, 51.5, 0), 'J8': (70.0, 51.5, 0),
-    'R15': (46.0, 45.0, 0),
+    # MCU, antenna at the top edge. Module body 15.4 x 20.5 mm
+    'U3': (24.0, 10.5, 0),
+    'C8': (13.5, 13.0, 90), 'C9': (14.8, 17.0, 90), 'C10': (33.0, 8.0, 90),
+    'R5': (33.0, 12.0, 90), 'C11': (33.0, 15.0, 90),
+    'SW2': (22.0, 25.0, 0), 'SW1': (30.5, 25.0, 0),
+    'D4': (38.0, 23.0, 0), 'R6': (38.0, 25.5, 0),
+    # 3.3 V buck, left of the module
+    'L1': (4.0, 9.0, 0), 'C6': (10.5, 7.5, 0), 'C7': (10.5, 10.5, 0),
+    'U1': (5.0, 15.0, 0), 'C5': (5.0, 12.3, 0),
+    'R1': (9.0, 14.0, 90), 'R2': (9.0, 17.2, 90),
+    'C2': (3.0, 19.5, 0), 'C3': (7.5, 19.5, 0), 'C4': (11.5, 17.0, 90),
+    # Power OR-ing diodes
+    'D2': (13.5, 23.0, 0), 'D3': (13.5, 26.8, 0), 'D1': (13.5, 30.6, 0), 'C1': (13.5, 33.6, 0),
+    # USB-C on the left edge, 12 V terminal bottom left
+    'J2': (4.5, 29.0, 270),
+    'U2': (20.5, 31.0, 0), 'R3': (17.0, 34.5, 0), 'R4': (20.5, 34.5, 0),
+    'J1': (4.0, 40.5, 0),
+    # Fan switch + PWM, right of the module
+    'Q3': (37.5, 8.5, 0), 'R9': (37.5, 12.0, 0), 'C12': (40.0, 15.0, 0),
+    'Q2': (42.5, 8.5, 0), 'R7': (46.0, 10.5, 90), 'R8': (42.5, 12.0, 0),
+    'Q1': (37.5, 18.5, 0), 'R10': (42.0, 17.5, 0), 'R11': (42.0, 19.5, 0),
+    # Fan headers along the bottom edge
+    'J3': (15.0, 41.5, 0), 'J4': (26.5, 41.5, 0), 'J5': (38.0, 41.5, 0),
+    'R12': (18.0, 36.5, 0), 'R13': (29.5, 36.5, 0), 'R14': (41.0, 36.5, 0),
+    # Sensor + switch connectors down the right edge
+    'J6': (52.5, 3.0, 270), 'J7': (52.5, 15.0, 270), 'J8': (52.5, 27.0, 270),
+    'R15': (46.0, 24.0, 90),
 }
 
 # nets from KiCad netlist
@@ -106,13 +105,6 @@ def line(x1, y1, x2, y2):
     s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(mm(0.1)); board.Add(s)
 for a in [(0, 0, W, 0), (W, 0, W, H), (W, H, 0, H), (0, H, 0, 0)]:
     line(*a)
-
-# M3 mounting holes (non plated)
-for i, (x, y) in enumerate([(3.5, 3.5), (W - 3.5, 3.5), (21.0, 52.5)]):
-    h = pcbnew.FootprintLoad(FP + 'MountingHole.pretty', 'MountingHole_3.2mm_M3')
-    h.SetReference(f'H{i+1}'); h.SetValue('M3')
-    h.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
-    board.Add(h)
 
 board.Save(out)
 print('saved', out, 'footprints', len(board.GetFootprints()), 'nets', len(nets))
