@@ -38,15 +38,24 @@ Use the Python that comes with KiCad 7 (it has the `pcbnew` module). `gen_pcb.py
 
 ### Routing
 
-Option 1, by hand in KiCad: open `plinth-heater.kicad_pcb`, route, then add a GND pour on both layers.
+`plinth-heater.dsn` is ready for the Freerouting autorouter. It already has a 0.6 mm "Power" class for +12V_IN, +12V, VBUCK, VBUS, SW, +3V3, FAN_12V and GND. Everything else is 0.25 mm.
 
-Option 2, Freerouting: `tools/route.py` exports a Specctra file with a wider class (0.6 mm) for power nets, runs Freerouting headless, imports the result and pours GND on both layers:
+1. Install Java, and download `freerouting-1.9.0.jar` from the [Freerouting releases page](https://github.com/freerouting/freerouting/releases)
+2. Route:
+   ```
+   java -jar freerouting-1.9.0.jar -de plinth-heater.dsn -do plinth-heater.ses -mp 40
+   ```
+   (or open the jar, load `plinth-heater.dsn`, press Autorouter, then File > Export Specctra Session File)
+3. Bring the result back and pour GND on both layers:
+   ```
+   python3 tools/route.py plinth-heater.kicad_pcb --import-ses
+   ```
+   (or in KiCad: File > Import > Specctra Session, then add GND zones yourself)
+4. Open in KiCad, run DRC, fix anything it flags
 
-```
-python3 tools/route.py plinth-heater.kicad_pcb /path/to/freerouting-1.9.0.jar
-```
+Keep copper out of the antenna area at the right-hand edge (the footprint has a keepout).
 
-Check the result in KiCad and run DRC before you order. Keep the area under the antenna (the keepout at the top edge) free of copper.
+To regenerate the `.dsn` after moving parts: `python3 tools/route.py plinth-heater.kicad_pcb --dsn-only`
 
 ### Gerbers
 

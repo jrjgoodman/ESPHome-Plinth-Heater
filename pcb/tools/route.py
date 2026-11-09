@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Autoroute plinth-heater.kicad_pcb with Freerouting, then pour GND on both layers.
 
-Usage: python3 tools/route.py plinth-heater.kicad_pcb /path/to/freerouting-1.9.0.jar
+Usage:
+  python3 tools/route.py plinth-heater.kicad_pcb /path/to/freerouting-1.9.0.jar   # full run
+  python3 tools/route.py plinth-heater.kicad_pcb --dsn-only                        # just write the .dsn
+  python3 tools/route.py plinth-heater.kicad_pcb --import-ses                      # import .ses, pour GND
 """
 import sys, os, re, subprocess
 import pcbnew
@@ -18,7 +21,8 @@ for t in list(board.GetTracks()):
     board.Remove(t)
 for z in list(board.Zones()):
     board.Remove(z)
-assert pcbnew.ExportSpecctraDSN(board, dsn), 'DSN export failed'
+if jar != '--import-ses':
+    assert pcbnew.ExportSpecctraDSN(board, dsn), 'DSN export failed'
 
 # Add a wider class for power nets (Specctra units in this file are um)
 text = open(dsn).read()
@@ -34,7 +38,13 @@ power_cls = '(class Power ' + ' '.join(q(n) for n in POWER) + \
 text = text.replace('(class kicad_default', power_cls + '\n    (class kicad_default', 1)
 open(dsn, 'w').write(text)
 
-subprocess.run(['java', '-Djava.awt.headless=true', '-jar', jar, '-de', dsn, '-do', ses, '-mp', '40', '-dct', '0'],
+mode = jar
+if mode == '--import-ses':
+    board = pcbnew.LoadBoard(pcb)
+if mode == '--dsn-only':
+    print('wrote', dsn); sys.exit(0)
+if mode not in ('--import-ses',):
+  subprocess.run(['java', '-Djava.awt.headless=true', '-jar', jar, '-de', dsn, '-do', ses, '-mp', '40', '-dct', '0'],
                check=True, timeout=1800)
 assert pcbnew.ImportSpecctraSES(board, ses), 'SES import failed'
 
