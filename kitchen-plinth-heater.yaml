@@ -1,6 +1,23 @@
+# Kitchen Plinth Heater - ESPHome config for the custom PCB (ESP32-S3-MINI-1)
+# Hardware: see hardware.md and pcb/
+# Old D1 Mini (ESP8266) config: legacy/kitchen-plinth-heater-d1mini.yaml
+
 substitutions:
   name: "Plinth Heater"
-  dallas_addr: "0xe53c01f095410528" # Update with your DS18B20 address
+  # DS18B20 addresses. Flash once with these left as they are, read the
+  # addresses from the log ("Found 1-Wire device"), paste them here, reflash.
+  feed_addr: "0x0000000000000000"
+  return_addr: "0x0000000000000000"
+  # Pin map (must match pcb/ schematic)
+  pin_onewire: GPIO1
+  pin_fan_pwm: GPIO2
+  pin_fan_enable: GPIO4
+  pin_tach1: GPIO5
+  pin_tach2: GPIO6
+  pin_tach3: GPIO7
+  pin_sw_auto: GPIO8
+  pin_sw_boost: GPIO9
+  pin_status_led: GPIO10
 
 esphome:
   name: kitchen-plinth-heater
@@ -23,36 +40,79 @@ esphome:
             call.perform();
           }
 
-esp8266:
-  board: d1_mini
-  restore_from_flash: true
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 8MB # ESP32-S3-MINI-1-N8
+  framework:
+    type: esp-idf
 
 api:
   encryption:
-    key: "+fhawZu9K2gY6PMJV7p2vmC5hsCX3yZ4pd+1YFL77iI="
+    key: !secret plinth_api_key
 
 ota:
   - platform: esphome
-    password: "c35c704a88c10118e2f7859769812081"
+    encryption: # uses the API key. First flash is over USB, so no password migration needed
 
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
   min_auth_mode: WPA2
-
   ap:
     ssid: "Kitchen-Plinth-Heater"
-    password: "EuRSZfDjPbPT"
+    password: !secret plinth_ap_password
+
+captive_portal:
 
 preferences:
   flash_write_interval: 10000s
 
 logger:
+  hardware_uart: USB_SERIAL_JTAG # logs over the on-board USB-C port
   logs:
     dallas.sensor: none
     number: none
     sensor: none
     fan: none
+
+# ---------------------------------------------------------------------------
+# Control loop. Runs every time the selected sensor reports.
+# ---------------------------------------------------------------------------
+script:
+  - id: control_loop
+    mode: restart
+    then:
+      - lambda: |-
+          float x = (id(control_sensor).current_option() == std::string("Return"))
+                      ? id(return_temp).state
+                      : id(feed_temp).state;
+          if (isnan(x)) return;
+          if (id(sw_boost).state && !id(child_mode).state) return;
+          if (id(manual_mode).state) return;
+          if (!id(sw_auto).state && !id(sw_boost).state) return;
+          if (x >= id(set_temp).state) {
+            auto call = id(the_fan).turn_on();
+            call.set_speed(id(set_speed).state);
+            call.perform();
+          } else {
+            auto call = id(the_fan).turn_off();
+            call.perform();
+          }
+
+select:
+  - platform: template
+    id: control_sensor
+    name: $name Control Sensor
+    icon: mdi:thermometer-lines
+    optimistic: true
+    options:
+      - "Feed"
+      - "Return"
+    initial_option: "Feed"
+    restore_value: true
+    on_value:
+      - script.execute: control_loop
 
 number:
   - platform: template
@@ -88,9 +148,11 @@ number:
                 speed: !lambda "return x;"
 
 switch:
+  # High side P-MOSFET (Q3) that cuts +12 V to all fan headers
   - platform: gpio
-    pin: D2
+    pin: $pin_fan_enable
     id: fan_power
+    restore_mode: ALWAYS_OFF
 
   - platform: template
     id: manual_mode
@@ -123,16 +185,8 @@ switch:
           condition:
             binary_sensor.is_on: sw_boost
           then:
-            - lambda: |-
-                float temp = id(temp_sensor).state;
-                if (!isnan(temp) && temp >= id(set_temp).state) {
-                  auto call = id(the_fan).turn_on();
-                  call.set_speed(id(set_speed).state);
-                  call.perform();
-                } else {
-                  auto call = id(the_fan).turn_off();
-                  call.perform();
-                }
+            - fan.turn_off: the_fan
+            - script.execute: control_loop
     turn_off_action:
       - logger.log: "Child mode disabled"
       - if:
@@ -145,38 +199,81 @@ switch:
 
 one_wire:
   - platform: gpio
-    pin: D6
+    pin: $pin_onewire
 
 sensor:
   - platform: dallas_temp
-    address: $dallas_addr
-    name: $name Temperature
-    id: temp_sensor
+    address: $feed_addr
+    name: $name Feed Temperature
+    id: feed_temp
     update_interval: 2s
-    accuracy_decimals: 0
+    accuracy_decimals: 1
     on_value:
-      - lambda: !lambda |
-          if (isnan(x)) return;
-          if (id(sw_boost).state && !id(child_mode).state) return;
-          if (id(manual_mode).state) return;
-          if (!id(sw_auto).state && !id(sw_boost).state) return;
-          if (x >= id(set_temp).state) {
-            auto call = id(the_fan).turn_on();
-            call.set_speed(id(set_speed).state);
-            call.perform();
-          } else {
-            auto call = id(the_fan).turn_off();
-            call.perform();
-          }
+      - if:
+          condition:
+            lambda: 'return id(control_sensor).current_option() == std::string("Feed");'
+          then:
+            - script.execute: control_loop
+
+  - platform: dallas_temp
+    address: $return_addr
+    name: $name Return Temperature
+    id: return_temp
+    update_interval: 2s
+    accuracy_decimals: 1
+    on_value:
+      - if:
+          condition:
+            lambda: 'return id(control_sensor).current_option() == std::string("Return");'
+          then:
+            - script.execute: control_loop
+
+  - platform: template
+    name: $name Delta T
+    id: delta_t
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      if (isnan(id(feed_temp).state) || isnan(id(return_temp).state)) return NAN;
+      return id(feed_temp).state - id(return_temp).state;
+
+  # Tach: open collector, 2 pulses per revolution (Intel 4-wire PWM spec 1.2).
+  # 10k pull-ups to 3.3 V are on the PCB, so no internal pull-up here.
+  - platform: pulse_counter
+    pin: $pin_tach1
+    id: fan1_rpm
+    name: $name Fan 1 RPM
+    icon: mdi:rotate-right
+    unit_of_measurement: RPM
+    accuracy_decimals: 0
+    update_interval: 5s
+    filters:
+      - multiply: 0.5
+      - sliding_window_moving_average:
+          window_size: 6
+          send_every: 1
 
   - platform: pulse_counter
-    pin:
-      number: D7
-      mode:
-        input: true
-        pullup: true
-    id: fan_rpm
-    name: $name Fan RPM
+    pin: $pin_tach2
+    id: fan2_rpm
+    name: $name Fan 2 RPM
+    icon: mdi:rotate-right
+    unit_of_measurement: RPM
+    accuracy_decimals: 0
+    update_interval: 5s
+    filters:
+      - multiply: 0.5
+      - sliding_window_moving_average:
+          window_size: 6
+          send_every: 1
+
+  - platform: pulse_counter
+    pin: $pin_tach3
+    id: fan3_rpm
+    name: $name Fan 3 RPM
     icon: mdi:rotate-right
     unit_of_measurement: RPM
     accuracy_decimals: 0
@@ -190,7 +287,7 @@ sensor:
 binary_sensor:
   - platform: gpio
     pin:
-      number: D4
+      number: $pin_sw_auto
       mode:
         input: true
         pullup: true
@@ -213,7 +310,7 @@ binary_sensor:
 
   - platform: gpio
     pin:
-      number: D5
+      number: $pin_sw_boost
       mode:
         input: true
         pullup: true
@@ -240,6 +337,18 @@ binary_sensor:
           then:
             - fan.turn_off: the_fan
 
+  # Fan fault: fan is on but a fan reads below 100 RPM for 30 s.
+  # Arctic P8 PWM PST minimum speed is 200 RPM (spec sheet).
+  - platform: template
+    name: $name Fan Fault
+    device_class: problem
+    lambda: |-
+      if (!id(the_fan).state) return false;
+      if (id(the_fan).speed < 10) return false;
+      return id(fan1_rpm).state < 100 || id(fan2_rpm).state < 100 || id(fan3_rpm).state < 100;
+    filters:
+      - delayed_on: 30s
+
 fan:
   - platform: speed
     id: the_fan
@@ -248,13 +357,30 @@ fan:
     speed_count: 100
     on_turn_on:
       - switch.turn_on: fan_power
+      - light.turn_on: status_led
     on_turn_off:
       - switch.turn_off: fan_power
+      - light.turn_off: status_led
 
 output:
-  - platform: esp8266_pwm
+  # PWM goes through N-MOSFET Q1 (open drain to fan pin 4), which inverts it.
+  # 25 kHz per Intel 4-wire PWM spec 1.2 (allowed 21 to 28 kHz).
+  - platform: ledc
     id: fan_pwm
-    pin:
-      number: D3
-    min_power: 0.05
-    frequency: 20.0kHz
+    pin: $pin_fan_pwm
+    frequency: 25000Hz
+    inverted: true
+    # Arctic P8 PWM PST spec sheet: 0 rpm below 5% PWM. Keep minimum above that.
+    min_power: 0.06
+    zero_means_zero: true
+
+  - platform: gpio
+    id: status_led_out
+    pin: $pin_status_led
+
+light:
+  - platform: binary
+    id: status_led
+    name: $name Status LED
+    output: status_led_out
+    internal: true

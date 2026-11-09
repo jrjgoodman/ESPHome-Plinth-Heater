@@ -1,52 +1,52 @@
-# 🌡️ Kitchen Plinth Heater — ESPHome Controller
+# 🌡️ Kitchen Plinth Heater: ESPHome Controller
 
-An ESPHome-based smart controller for a kitchen plinth heater fan, built on a **Wemos D1 Mini (ESP8266)**. Designed to work with a heat pump or underfloor heating system, automatically pushing warm air through a plinth heat exchanger when the flow temperature reaches a set threshold.
+An ESPHome controller for a kitchen plinth heater. It pushes warm air through the plinth heat exchanger with three quiet PWM fans when the heat pump or UFH flow reaches a set temperature.
 
-Works fully standalone — no Home Assistant required for basic operation. HA adds remote control and monitoring.
+Works standalone. Home Assistant adds remote control and monitoring.
 
----
+**v2** is a custom PCB with an ESP32-S3-MINI-1. **v1** (Wemos D1 Mini on perfboard) is kept in [`legacy/`](legacy/).
 
 ## ✨ Features
 
-- 🌡️ **Auto mode** — fan turns on at a set speed when temperature hits your threshold
-- 💨 **Boost mode** — full speed via physical switch
-- ⭕ **Off mode** — physical switch cuts fan completely
-- 👶 **Child mode** — disables boost from the physical switch (toddler-safe!)
-- 🎛️ **Manual mode** — override fan speed from Home Assistant
-- 📊 **RPM feedback** — reads tach signal from one fan
-- 🔄 **Survives HA outages** — all logic runs on the ESP itself
-- 💾 **Restores settings on reboot** — set temp, set speed persisted to flash
+- 🌡️ **Feed and return sensors**: two DS18B20s. Pick which one drives the fans. Delta T reported
+- 💨 **3 keyed 4-pin fan headers** to the Intel 4-wire PWM spec (25 kHz)
+- 📊 **RPM for every fan** plus a **Fan Fault** alarm if any fan stalls
+- 🔌 **One 12 V input**, on-board 3.3 V regulator, high side fan power switch
+- 🔁 **USB-C** for flashing and logs
+- Auto / Boost / Off physical switch, Child Mode, Manual Mode (same as v1)
+- All logic runs on the ESP, so it survives HA outages. Settings restored after power cuts
 
----
-
-## 📁 Repository Structure
+## 📁 Repository structure
 
 ```
 /
-├── README.md                   # This file
-├── kitchen-plinth-heater.yaml  # ESPHome configuration
-└── docs/
-    ├── hardware.md             # Wiring, components, schematic
-    ├── pins.md                 # Pin reference table
-    ├── esphome-config.md       # YAML walkthrough and explanation
-    └── home-assistant.md       # HA entities reference
+├── README.md
+├── kitchen-plinth-heater.yaml   # ESPHome config, v2 PCB (ESP32-S3)
+├── secrets.example.yaml         # copy to secrets.yaml
+├── hardware.md                  # connectors, BOM, design notes, pre-order checks
+├── pins.md                      # GPIO map
+├── esphome-config.md            # YAML walkthrough
+├── pcb/                         # KiCad 7 project, BOM, CPL, generator scripts
+└── legacy/
+    └── kitchen-plinth-heater-d1mini.yaml   # v1 config
 ```
 
----
+## 🚀 Quick start (v2)
 
-## 🚀 Quick Start
-
-1. Copy `kitchen-plinth-heater.yaml` into your ESPHome config folder
-2. Update the `dallas_addr` substitution with your sensor's address (see [ESPHome docs](https://esphome.io/components/sensor/dallas_temp.html))
-3. Add your WiFi credentials to `secrets.yaml`
-4. Flash to a Wemos D1 Mini
-5. Wire up per the [hardware guide](docs/hardware.md)
-
----
+1. Order the PCB (see [`pcb/README.md`](pcb/README.md). Routing is not done yet)
+2. Copy `secrets.example.yaml` to `secrets.yaml` and fill it in
+3. Flash over USB-C, read the two sensor addresses from the log, put them in the YAML, reflash
+4. Wire up per [hardware.md](hardware.md)
 
 ## 🔗 Credits
 
-Hardware design based on [3ative's PWM Fan Controller](https://github.com/3ative/PWM-Fan-controller) with modifications:
-- Added 3-position I/O/II switch (Off / Auto / Boost)
-- Added 3x fan headers
-- Modified ESPHome config for heat pump / weather compensation use case
+v1 hardware was based on [3ative's PWM Fan Controller](https://github.com/3ative/PWM-Fan-controller).
+
+## References
+
+- [Intel 4-Wire PWM Controlled Fans Specification rev 1.2](https://www.mikrocontroller.net/attachment/670442/4-Wire_PWM_Controlled_Fans.pdf)
+- [ESP32-S3-MINI-1 datasheet](https://documentation.espressif.com/esp32-s3-mini-1_mini-1u_datasheet_en.pdf)
+- [TPS62933 datasheet](https://www.ti.com/lit/ds/symlink/tps62933.pdf)
+- [Arctic P8 PWM PST CO spec sheet](https://www.arctic.de/media/ea/16/36/1697784959/Spec_Sheet_P8_PWM_PST_CO_EN.pdf)
+- [DS18B20 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf)
+- [ESPHome dallas_temp](https://esphome.io/components/sensor/dallas_temp.html), [pulse_counter](https://esphome.io/components/sensor/pulse_counter.html), [OTA](https://esphome.io/components/ota/esphome/)

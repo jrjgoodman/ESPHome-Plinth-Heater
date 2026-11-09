@@ -1,0 +1,260 @@
+substitutions:
+  name: "Plinth Heater"
+  dallas_addr: "0xe53c01f095410528" # Update with your DS18B20 address
+
+esphome:
+  name: kitchen-plinth-heater
+  friendly_name: Kitchen Plinth Heater
+  on_boot:
+    priority: -100
+    then:
+      - delay: 2s
+      - lambda: |-
+          if (!id(sw_auto).state && !id(sw_boost).state) {
+            auto call = id(the_fan).turn_off();
+            call.perform();
+          } else if (id(sw_boost).state && !id(child_mode).state) {
+            auto call = id(the_fan).turn_on();
+            call.set_speed(100);
+            call.perform();
+          } else if (id(sw_auto).state) {
+            id(manual_mode).turn_off();
+            auto call = id(the_fan).turn_off();
+            call.perform();
+          }
+
+esp8266:
+  board: d1_mini
+  restore_from_flash: true
+
+api:
+  encryption:
+    key: !secret plinth_api_key
+
+ota:
+  - platform: esphome
+    password: !secret plinth_ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  min_auth_mode: WPA2
+
+  ap:
+    ssid: "Kitchen-Plinth-Heater"
+    password: !secret plinth_ap_password
+
+preferences:
+  flash_write_interval: 10000s
+
+logger:
+  logs:
+    dallas.sensor: none
+    number: none
+    sensor: none
+    fan: none
+
+number:
+  - platform: template
+    id: set_temp
+    name: $name Set Temp
+    optimistic: true
+    min_value: 20
+    max_value: 50
+    initial_value: 35
+    step: 1
+    restore_value: true
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer
+
+  - platform: template
+    id: set_speed
+    name: $name Set Speed
+    optimistic: true
+    min_value: 1
+    max_value: 100
+    initial_value: 40
+    step: 1
+    restore_value: true
+    unit_of_measurement: "%"
+    icon: mdi:fan
+    on_value:
+      - if:
+          condition:
+            switch.is_on: manual_mode
+          then:
+            - fan.turn_on:
+                id: the_fan
+                speed: !lambda "return x;"
+
+switch:
+  - platform: gpio
+    pin: D2
+    id: fan_power
+
+  - platform: template
+    id: manual_mode
+    name: $name Manual Mode
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    icon: mdi:knob
+    turn_on_action:
+      - logger.log: "Manual mode on"
+      - if:
+          condition:
+            binary_sensor.is_off: sw_boost
+          then:
+            - fan.turn_on:
+                id: the_fan
+                speed: !lambda "return id(set_speed).state;"
+    turn_off_action:
+      - logger.log: "Manual mode off - reverting to auto"
+      - fan.turn_off: the_fan
+
+  - platform: template
+    id: child_mode
+    name: $name Child Mode
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    icon: mdi:account-child
+    turn_on_action:
+      - logger.log: "Child mode enabled - boost disabled"
+      - if:
+          condition:
+            binary_sensor.is_on: sw_boost
+          then:
+            - lambda: |-
+                float temp = id(temp_sensor).state;
+                if (!isnan(temp) && temp >= id(set_temp).state) {
+                  auto call = id(the_fan).turn_on();
+                  call.set_speed(id(set_speed).state);
+                  call.perform();
+                } else {
+                  auto call = id(the_fan).turn_off();
+                  call.perform();
+                }
+    turn_off_action:
+      - logger.log: "Child mode disabled"
+      - if:
+          condition:
+            binary_sensor.is_on: sw_boost
+          then:
+            - fan.turn_on:
+                id: the_fan
+                speed: 100
+
+one_wire:
+  - platform: gpio
+    pin: D6
+
+sensor:
+  - platform: dallas_temp
+    address: $dallas_addr
+    name: $name Temperature
+    id: temp_sensor
+    update_interval: 2s
+    accuracy_decimals: 0
+    on_value:
+      - lambda: !lambda |
+          if (isnan(x)) return;
+          if (id(sw_boost).state && !id(child_mode).state) return;
+          if (id(manual_mode).state) return;
+          if (!id(sw_auto).state && !id(sw_boost).state) return;
+          if (x >= id(set_temp).state) {
+            auto call = id(the_fan).turn_on();
+            call.set_speed(id(set_speed).state);
+            call.perform();
+          } else {
+            auto call = id(the_fan).turn_off();
+            call.perform();
+          }
+
+  - platform: pulse_counter
+    pin:
+      number: D7
+      mode:
+        input: true
+        pullup: true
+    id: fan_rpm
+    name: $name Fan RPM
+    icon: mdi:rotate-right
+    unit_of_measurement: RPM
+    accuracy_decimals: 0
+    update_interval: 5s
+    filters:
+      - multiply: 0.5
+      - sliding_window_moving_average:
+          window_size: 6
+          send_every: 1
+
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: D4
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    id: sw_auto
+    name: $name Switch Auto
+    filters:
+      - delayed_on: 50ms
+      - delayed_off: 50ms
+    on_press:
+      - switch.turn_off: manual_mode
+      - fan.turn_off: the_fan
+      - logger.log: "Switch -> Auto"
+    on_release:
+      - if:
+          condition:
+            binary_sensor.is_off: sw_boost
+          then:
+            - fan.turn_off: the_fan
+
+  - platform: gpio
+    pin:
+      number: D5
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    id: sw_boost
+    name: $name Switch Boost
+    filters:
+      - delayed_on: 50ms
+      - delayed_off: 50ms
+    on_press:
+      - if:
+          condition:
+            switch.is_off: child_mode
+          then:
+            - fan.turn_on:
+                id: the_fan
+                speed: 100
+          else:
+            - logger.log: "Boost blocked - child mode on"
+    on_release:
+      - if:
+          condition:
+            binary_sensor.is_off: sw_auto
+          then:
+            - fan.turn_off: the_fan
+
+fan:
+  - platform: speed
+    id: the_fan
+    output: fan_pwm
+    internal: true
+    speed_count: 100
+    on_turn_on:
+      - switch.turn_on: fan_power
+    on_turn_off:
+      - switch.turn_off: fan_power
+
+output:
+  - platform: esp8266_pwm
+    id: fan_pwm
+    pin:
+      number: D3
+    min_power: 0.05
+    frequency: 20.0kHz # NOTE: Intel 4-wire spec is 21 to 28 kHz; ESP8266 software PWM

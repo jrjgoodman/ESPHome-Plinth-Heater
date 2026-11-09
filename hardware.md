@@ -1,87 +1,119 @@
-# 🔧 Hardware
+# 🔧 Hardware (v2 custom PCB)
 
-## Overview
+The v2 controller is a custom 2-layer PCB, 80 x 56 mm, built around an **ESP32-S3-MINI-1-N8**. Design files are in [`pcb/`](pcb/). The v1 perfboard build (Wemos D1 Mini) is kept in [`legacy/`](legacy/).
 
-This project is based on [3ative's PWM Fan Controller schematic](https://github.com/3ative/PWM-Fan-controller/blob/main/Schematic_PWM%20Fan%20module_2022-11-28.png) with the following modifications:
+## What changed from v1
 
-- **3-position switch** added (O / I / II = Off / Auto / Boost)
-- **3x fan headers** instead of 1
-- **DS18B20 temperature probe** on D6 instead of a thermistor
+| Item | v1 (D1 Mini perfboard) | v2 (custom PCB) |
+|------|------------------------|-----------------|
+| MCU | Wemos D1 Mini, ESP8266 | ESP32-S3-MINI-1-N8, reflowed by JLCPCB |
+| PWM | Software PWM, 20 kHz | Hardware LEDC PWM, 25 kHz (Intel spec) |
+| Temperature | 1 x DS18B20 | 2 x DS18B20 on one bus: **feed** and **return** |
+| Fan connectors | Straight pin headers, not keyed | 3 x keyed 4-pin fan headers (Molex 47053-1000) |
+| Tach | 1 fan only | All 3 fans, hardware pulse counter |
+| Fan power switch | Low side IRLZ44N (switches fan GND) | High side P-MOSFET (switches +12 V, fan GND stays solid) |
+| Power | 12 V for fans + separate USB for the D1 Mini | One 12 V input. On-board 3.3 V buck |
+| Flashing | Micro USB on D1 Mini | USB-C on the board (ESP32-S3 native USB) |
 
----
+## Block diagram
 
-## 🧰 Components
+```
+12V IN (J1) ── D1 ──┬── +12V ── Q3 (P-FET high side) ── FAN_12V ── J3 / J4 / J5 pin 2
+                    │                 ▲
+                    │           Q2 ◄── IO4 (fan enable)
+                    └── D2 ──┐
+USB-C VBUS (J2) ── D3 ───────┴── VBUCK ── U1 TPS62933P buck ── +3V3 ── U3 ESP32-S3-MINI-1
 
-| Component | Details |
-|-----------|---------|
-| Microcontroller | Wemos D1 Mini (ESP8266) |
-| MOSFET | IRLZ44N (logic-level, fully opens at 3.3v) |
-| Temperature Sensor | DS18B20 stainless steel probe |
-| Pull-up Resistor | 4.7kΩ (data line to 3.3v for DS18B20) |
-| Switch | 3-position latching (O / I / II) |
-| Fans | Up to 3x PWM fans (tested with Noctua, 0.34A each) |
-| Power Supply | 12v 2A (or appropriate for your fans) |
+IO2 ── Q1 (open drain) ── FAN_PWM ── J3 / J4 / J5 pin 4
+IO5 / IO6 / IO7 ◄── 10k pull-up ── TACH1/2/3 ── J3 / J4 / J5 pin 3
+IO1 ◄── 4.7k pull-up ── 1-Wire ── J6 (feed) + J7 (return)
+IO8 / IO9 ◄── J8 (O / I / II switch)
+```
 
----
+- With USB only, the ESP32 runs (for flashing and logs). D2 stops USB power going to the fans
+- With 12 V, everything runs. D3 stops 12 V going back into the USB port
 
-## ⚡ Wiring
+## Connectors
 
-### DS18B20 Temperature Probe
+### J1: 12 V input (5.08 mm screw terminal)
 
-The bare probe has 3 wires and **requires a 4.7kΩ pull-up resistor** on the data line. Without it you'll get `nan` readings or intermittent dropouts.
+| Pin | Signal |
+|-----|--------|
+| 1 | +12 V |
+| 2 | GND |
 
-| Wire Colour | Connect To |
-|-------------|-----------|
-| Red | 3.3v |
-| Black | GND |
-| Yellow (data) | D6 + 4.7kΩ resistor to 3.3v |
+### J3, J4, J5: fans (Intel 4-wire PWM spec rev 1.2)
 
-> ⚠️ If you're using a DS18B20 **module on a PCB** it likely already has the resistor built in — check before adding another one.
+| Pin | Signal | Note |
+|-----|--------|------|
+| 1 | GND | |
+| 2 | +12 V (switched) | Via Q3. Off when the fan entity is off |
+| 3 | Sense (tach) | Open collector, 2 pulses per rev. 10k pull-up to 3.3 V |
+| 4 | Control (PWM) | 25 kHz, open drain via Q1 |
 
-### MOSFET (IRLZ44N)
+The header is keyed, so a standard 4-pin fan plug only fits one way. A 3-pin fan plug also fits (no PWM speed control).
 
-| MOSFET Pin | Connect To |
-|------------|-----------|
-| Gate | D2 (enable) via 100Ω resistor |
-| Drain | Fan negative / GND side |
-| Source | GND |
+### J6 (feed), J7 (return): DS18B20 (JST XH 3-pin)
 
-The IRLZ44N is a logic-level MOSFET — it fully opens at 3.3v gate voltage, making it ideal for the D1 Mini without any level shifting.
+| Pin | Signal |
+|-----|--------|
+| 1 | GND |
+| 2 | DQ (1-Wire data) |
+| 3 | +3.3 V |
 
-### PWM Signal
+- Both probes share one 1-Wire bus. One 4.7k pull-up (R15) is on the board, so **do not** use probe modules that have their own resistor
+- DS18B20 supply range is 3.0 to 5.5 V, so 3.3 V is fine
+- You need XH crimp plugs on the probe wires (or swap J6/J7 for a different 3-pin connector in KiCad)
 
-The PWM speed signal goes from **D3** to the blue PWM wire on all fan headers. All fans share the same PWM signal so they all run at the same speed.
+### J8: 3-position switch (JST XH 3-pin)
 
-### Fan Tach (RPM)
+| Pin | Signal |
+|-----|--------|
+| 1 | GND (switch common) |
+| 2 | Position I (Auto) |
+| 3 | Position II (Boost) |
 
-Connect the **blue tach wire from one fan only** to **D7**. Leave the tach wires on the other fans disconnected. The internal pull-up on D7 handles the open-collector tach signal — no external resistor needed.
+| Switch | Pin 2 | Pin 3 | Result |
+|--------|-------|-------|--------|
+| O | open | open | Fan off |
+| I | GND | open | Temperature controlled |
+| II | open | GND | Full speed (unless Child Mode is on) |
 
-> ⚠️ If D7 is left floating (nothing connected) it will pick up noise from the PWM switching and show garbage RPM readings (30,000+). Either connect one tach wire or disable the RPM sensor in the YAML.
+### J2: USB-C
 
-### 3-Position Switch
+Flashing, logs and power for the ESP32 only. 5.1k CC resistors, so a USB-C charger or PC port gives 5 V.
 
-| Switch Position | D4 | D5 | Result |
-|----------------|----|----|--------|
-| O (Off) | LOW | LOW | Fan off |
-| I (Auto) | HIGH | LOW | Temp-controlled |
-| II (Boost) | LOW | HIGH | Full speed |
+## Bill of materials
 
-Both pins use internal pull-ups and `inverted: true` in ESPHome so they read correctly.
+Full list with designators: [`pcb/jlcpcb/BOM-JLCPCB.csv`](pcb/jlcpcb/BOM-JLCPCB.csv).
 
-> ℹ️ **D4 note:** D4 is also the onboard LED on the D1 Mini. When the switch is in position I (Auto), pressing it briefly lights the LED — this is harmless and purely cosmetic.
+| Ref | Part | LCSC |
+|-----|------|------|
+| U3 | ESP32-S3-MINI-1-N8 | C2913206 |
+| U1 | TPS62933PDRLR buck, 3.8 to 30 V in | C5219254 |
+| L1 | Sunlord SWPA4030S4R7MT 4.7 uH, Isat 3.2 A | C57269 |
+| U2 | USBLC6-2SC6 USB ESD | C7519 |
+| Q1, Q2 | AO3400A N-MOSFET | C20917 |
+| Q3 | AO3407A P-MOSFET, -30 V, VGS ±20 V | C2890112 |
+| D1, D2, D3 | SS34 Schottky 40 V 3 A | C8678 |
+| J1 | KF301-5.0-2P screw terminal | C474881 |
+| J2 | HRO TYPE-C-31-M-12 | C165948 |
+| J3, J4, J5 | Molex 47053-1000 fan header | C240840 |
+| J6, J7, J8 | JST B3B-XH-A | C144394 |
+| SW1, SW2 | XKB TS-1187A tactile | C318884 |
 
----
+## Design notes
 
-## 🔌 Pin Summary
+- **Buck values** follow TI's TPS62933 datasheet table 10-2 for 3.3 V at 500 kHz: L 4.7 uH, R top 31.3k (31.6k used, gives 3.33 V), R bottom 10k, Cout 40 uF typical (2 x 22 uF). RT and EN are left open (500 kHz, always on). PG is unused
+- **Q3 gate**: pulled to +12 V by R9, pulled to GND by Q2. VGS on = -12 V, inside the AO3407A ±20 V limit
+- **Q1 PWM**: the Intel spec says pin 4 is pulled up inside the fan to 3.3 V or 5 V (max 5.25 V open circuit). An open drain driver means the ESP32 pin never sees the fan's pull-up voltage. Q1 inverts the signal, so the YAML sets `inverted: true`
+- **Boot state**: all MOSFET gates have pull resistors, so fans stay off while the ESP32 boots
+- **Antenna**: module antenna sits at the top board edge. The footprint has a copper keepout for the antenna area
 
-| Pin | Function |
-|-----|---------|
-| D2 | MOSFET Enable (Fan Power) |
-| D3 | PWM Signal (Fan Speed) |
-| D4 | Switch Position I (Auto) |
-| D5 | Switch Position II (Boost) |
-| D6 | DS18B20 Temperature Sensor |
-| D7 | Fan Tach / RPM |
-| GND | Common ground for switch |
+## ⚠️ Check before you order
 
-Full pin reference including boot state restrictions: [pins.md](pins.md)
+- **Footprint for U3**: the KiCad 7 library links its `ESP32-S3-MINI-1` symbol to the `RF_Module:ESP32-S2-MINI-1` footprint (the footprint description cites the S3-MINI-1 datasheet). Compare it with the land pattern in the [ESP32-S3-MINI-1 datasheet](https://documentation.espressif.com/esp32-s3-mini-1_mini-1u_datasheet_en.pdf) before you order
+- **The board is placed but not routed yet.** See [`pcb/README.md`](pcb/README.md)
+- **JLCPCB rotations**: check the placement preview on the order page. Some parts need a rotation correction
+- **Stock and price**: not checked. Check each LCSC number when you order
+- **AO3407A / AO3400A pinout** (1 G, 2 S, 3 D) matches the KiCad symbols used. Confirm against the datasheet of the exact brand JLCPCB supplies

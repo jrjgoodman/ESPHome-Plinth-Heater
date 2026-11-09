@@ -1,56 +1,38 @@
-# 📌 Pin Reference — Wemos D1 Mini
+# 📌 Pin Reference (v2, ESP32-S3-MINI-1)
 
-## Pins Used In This Project
+These must match the `substitutions:` block in `kitchen-plinth-heater.yaml` and the netlist in `pcb/tools/gen_schematic.py`.
 
-| Pin | GPIO | Physical Location | Function |
-|-----|------|------------------|---------|
-| D2 | GPIO4 | 5th pin down (Left) | MOSFET Enable |
-| D3 | GPIO0 | 6th pin down (Left) | PWM Fan Speed |
-| D4 | GPIO2 | 7th pin down (Left) | Switch Position I (Auto) |
-| D5 | GPIO14 | 8th pin down (Left) | Switch Position II (Boost) |
-| D6 | GPIO12 | 9th pin down (Left) | DS18B20 Temp Sensor |
-| D7 | GPIO13 | 10th pin down (Left) | Fan Tach (RPM) |
-| GND | GND | 4th pin down (Left) | Common ground for switch |
+| GPIO | Module pin | Net | Function |
+|------|-----------|-----|----------|
+| IO0 | 4 | BOOT | BOOT button (strapping pin, hold low at reset for download mode) |
+| IO1 | 5 | ONEWIRE | DS18B20 feed + return (4.7k pull-up) |
+| IO2 | 6 | PWM_GPIO | Fan PWM via Q1 (inverted) |
+| IO4 | 8 | FANEN_GPIO | Fan +12 V enable via Q2/Q3 |
+| IO5 | 9 | TACH1 | Fan 1 tach (10k pull-up) |
+| IO6 | 10 | TACH2 | Fan 2 tach (10k pull-up) |
+| IO7 | 11 | TACH3 | Fan 3 tach (10k pull-up) |
+| IO8 | 12 | SW_AUTO | Switch position I (internal pull-up) |
+| IO9 | 13 | SW_BOOST | Switch position II (internal pull-up) |
+| IO10 | 14 | LED | Status LED (on when fan is on) |
+| IO19 | 23 | USB_DN | USB D- |
+| IO20 | 24 | USB_DP | USB D+ |
+| EN | 45 | EN | 10k pull-up + 1 uF, RESET button |
 
----
+Module pin numbers are from table 3-1 of the [ESP32-S3-MINI-1 datasheet](https://documentation.espressif.com/esp32-s3-mini-1_mini-1u_datasheet_en.pdf).
 
-## All Pins — Usability Guide
+## Pins avoided
 
-| Pin | Usable | Notes |
-|-----|--------|-------|
-| D0 | ⚠️ Avoid | Connected to RST. Causes issues with deep sleep, can prevent flashing |
-| D1 | ✅ Free | Often used for I2C SCL. Good general purpose |
-| D2 | ✅ In use | Often used for I2C SDA. Good general purpose — **MOSFET** |
-| D3 | ⚠️ Caution | Must be HIGH on boot or device enters flash mode. Avoid as input. Fine as PWM output — **PWM** |
-| D4 | ⚠️ Caution | Onboard LED. Must be HIGH on boot. Causes LED flicker when used as input — **Switch Auto** |
-| D5 | ✅ In use | Good general purpose — **Switch Boost** |
-| D6 | ✅ In use | Good general purpose — **Temp Sensor** |
-| D7 | ✅ In use | Good general purpose — **Fan Tach** |
-| D8 | ⚠️ Avoid as input | Must be LOW on boot. Avoid as input with pull-up or device won't boot |
-| RX | ⚠️ Caution | Serial receive. Usable but avoid if serial logging is enabled |
-| TX | ⚠️ Caution | Serial transmit. Usable but avoid if serial logging is enabled |
-| A0 | ✅ Free | Analogue input only. 0–3.3v range. Useful for voltage sensing |
+| GPIO | Reason |
+|------|--------|
+| IO0, IO3, IO45, IO46 | Strapping pins (datasheet). IO0 is only used for the BOOT button |
+| IO19, IO20 | Native USB |
+| IO26 | Connected to PSRAM on the -N4R2 module variant (not free if you swap modules) |
+| TXD0, RXD0 | UART0, left free for debug |
 
----
+## Free pins for later
 
-## What "Must be HIGH/LOW on boot" means
+IO11 to IO18, IO21, IO33 to IO42, IO47, IO48 are not connected.
 
-The ESP8266 checks the state of certain pins at the moment it powers up to decide what mode to start in:
+## v1 (D1 Mini)
 
-- **D3 and D4 must be HIGH** — if pulled LOW at boot, the chip enters flash programming mode and your ESPHome config won't run
-- **D8 must be LOW** — if pulled HIGH at boot, the chip won't start correctly
-
-This only matters for the brief milliseconds during power-on. For output pins (like D3 for PWM) it's not an issue as ESPHome controls the pin state. For input pins connected to switches, there's a small risk if a switch happens to be in the wrong position exactly at power-on.
-
-> ℹ️ In this project D4 is used as a switch input. The 50ms debounce delay in ESPHome doesn't protect against boot-time issues, but in practice the risk is minimal as the boot window is only a few milliseconds.
-
----
-
-## Free Pins
-
-| Pin | Notes |
-|-----|-------|
-| D1 | Fully free, good general purpose |
-| A0 | Analogue input only |
-
-If you need more GPIO, consider upgrading to an **ESP32-based board** (e.g. Wemos D1 Mini ESP32) which has significantly more unrestricted pins in the same form factor.
+The old pin map is in the git history and in [`legacy/kitchen-plinth-heater-d1mini.yaml`](legacy/kitchen-plinth-heater-d1mini.yaml).
