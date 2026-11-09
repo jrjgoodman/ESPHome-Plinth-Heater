@@ -5,7 +5,7 @@
 | `plinth-heater.kicad_pro` | KiCad project |
 | `plinth-heater.kicad_sch` | Schematic (generated) |
 | `plinth-heater-schematic.pdf` | Schematic PDF |
-| `plinth-heater.kicad_pcb` | Board: 56 x 46 mm, 2 layers, parts placed, **not routed** |
+| `plinth-heater.kicad_pcb` | Board: 100 x 30 mm, 2 layers, parts placed, **not routed** |
 | `plinth.net` | Netlist exported from the schematic |
 | `jlcpcb/BOM-JLCPCB.csv` | BOM with LCSC part numbers |
 | `jlcpcb/CPL-JLCPCB.csv` | Pick and place positions |
