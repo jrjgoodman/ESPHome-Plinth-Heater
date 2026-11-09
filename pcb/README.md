@@ -5,7 +5,8 @@
 | `plinth-heater.kicad_pro` | KiCad project |
 | `plinth-heater.kicad_sch` | Schematic (generated) |
 | `plinth-heater-schematic.pdf` | Schematic PDF |
-| `plinth-heater.kicad_pcb` | Board: 100 x 35 mm, 2 layers, parts placed, **not routed** |
+| `plinth-heater.kicad_pcb` | **Routed board, KiCad 10 format**: 100 x 35 mm, 2 layers, GND pour both sides, silkscreen labels |
+| `placement/plinth-heater-placement-k7.kicad_pcb` | Unrouted placement in KiCad 7 format, used by the scripts in `tools/` |
 | `plinth.net` | Netlist exported from the schematic |
 | `jlcpcb/BOM-JLCPCB.csv` | BOM with LCSC part numbers |
 | `jlcpcb/CPL-JLCPCB.csv` | Pick and place positions |
@@ -32,8 +33,9 @@ Use the Python that comes with KiCad 7 (it has the `pcbnew` module). `gen_pcb.py
 - [x] Schematic, netlist checked against the design table
 - [x] Parts chosen with LCSC numbers
 - [x] Placement
-- [ ] **Routing**
-- [ ] DRC
+- [x] Routing (Freerouting 2.5.0: 0 unrouted, 0 violations)
+- [x] Silkscreen labels: FAN1-3 with P/T/+/G pin legend, FEED/RETURN/SWITCH with pin legend, +12V/GND, BOOT/RESET, board name on the back (`tools/silk_plan.py`, `tools/apply_k10.py`)
+- [ ] Final DRC in KiCad 10
 - [ ] Gerbers
 
 ### Routing
